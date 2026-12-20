@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Christmas Bingo · วงล้อสุ่มเลข 1–100</title>
-<meta name="description" content="วงล้อสุ่มเลขบิงโก 1–100 สำหรับกิจกรรมงานคริสต์มาส">
+<title>Christmas Bingo · วงล้อสุ่มเลข 1–99</title>
+<meta name="description" content="วงล้อสุ่มเลขบิงโก 1–99 สำหรับกิจกรรมงานคริสต์มาส">
 <meta name="theme-color" content="#06231a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
 <!-- ฟอนต์ Kanit (ไทย) + Mountains of Christmas (หัวข้อ) · ถ้าไม่มีอินเทอร์เน็ตจะใช้ฟอนต์ในเครื่องแทน -->
@@ -279,7 +279,7 @@ kbd{font:inherit;font-size:.9em;padding:0 .45em;border-radius:6px;border:1px sol
 <div class="overlay" id="confirmOverlay" hidden>
   <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
     <h3 id="confirmTitle">รีเซ็ตเกม?</h3>
-    <p>เลขที่ออกไปแล้ว <b id="confirmCount">0</b> เลขจะถูกล้างทั้งหมด วงล้อจะกลับมาครบ 1–<span id="confirmMax">100</span> พร้อมเริ่มเกมใหม่</p>
+    <p>เลขที่ออกไปแล้ว <b id="confirmCount">0</b> เลขจะถูกล้างทั้งหมด วงล้อจะกลับมาครบ 1–<span id="confirmMax">99</span> พร้อมเริ่มเกมใหม่</p>
     <div class="dialog-actions">
       <button type="button" id="cancelReset">ยกเลิก</button>
       <button type="button" id="confirmReset" class="danger">ล้างและเริ่มใหม่</button>
@@ -297,16 +297,17 @@ kbd{font:inherit;font-size:.9em;padding:0 .45em;border-radius:6px;border:1px sol
   const CONFIG = Object.assign({
     title: 'Christmas Bingo',
     subtitle: 'คริสตจักรความหวังราชบุรี · สุขสันต์วันคริสต์มาส 2026',
-    maxNumber: 100,   // จำนวนเลขบนวงล้อ (1 ถึงเลขนี้)
+    maxNumber: 99,    // จำนวนเลขบนวงล้อ (1 ถึงเลขนี้)
     spinSeconds: 6,   // เวลาหมุนโดยประมาณ (วินาที)
   }, window.BINGO_CONFIG || {});
   /* ================================================================= */
 
-  const MAX = Math.min(200, Math.max(10, Math.floor(CONFIG.maxNumber) || 100));
+  const MAX = Math.min(200, Math.max(10, Math.floor(CONFIG.maxNumber) || 99));
   const SEG = 360 / MAX;               // ความกว้างของแต่ละช่อง (องศา)
   const POINTER = 180;                 // ลูกศรอยู่ฝั่งซ้ายของวงล้อ
   const R = 470;                       // รัศมีช่องตัวเลข (หน่วยของ viewBox)
   const KEY = 'xmas-bingo:v1:' + MAX;  // ชื่อที่ใช้จำข้อมูลในเบราว์เซอร์
+  const LEGACY_KEY = 'xmas-bingo:v1:100'; // เกมที่บันทึกไว้ตอนวงล้อยังเป็น 1–100
   const NS = 'http://www.w3.org/2000/svg';
   const PALETTE = [
     { bg: '#C8102E', fg: '#FFFFFF' },  // แดง
@@ -338,7 +339,9 @@ kbd{font:inherit;font-size:.9em;padding:0 .45em;border-radius:6px;border:1px sol
   /* ---------- จำสถานะเกมไว้ในเบราว์เซอร์ (เผลอรีเฟรชก็ไม่หาย) ---------- */
   function load() {
     try {
-      const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+      // ถ้ายังไม่มีเกมของช่วงเลขนี้ ให้ใช้เกมที่ค้างจากเวอร์ชัน 1–100 ต่อ (เลขที่เกินช่วงจะถูกตัดออกด้านล่าง)
+      const raw = localStorage.getItem(KEY) || (KEY !== LEGACY_KEY ? localStorage.getItem(LEGACY_KEY) : null);
+      const s = JSON.parse(raw || 'null');
       if (!s) return;
       if (Array.isArray(s.drawn)) {
         const seen = new Set();
