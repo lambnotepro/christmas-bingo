@@ -332,9 +332,9 @@ kbd{font:inherit;font-size:.9em;padding:0 .45em;border-radius:6px;border:1px sol
     sound: $('soundBtn'), fs: $('fsBtn'), live: $('live'),
   };
 
-  const state = { drawn: [], rotation: 0, sort: 'order', muted: false };
+  const state = { drawn: [], rotation: 0, sort: 'order', muted: false, layout: null };
   let spinning = false, resultOpen = false, confirmOpen = false, pending = null;
-  const segEls = [], numEls = [];
+  let segByNum = [], numByNum = [], posOf = [];   // หาช่องบนวงล้อจากตัวเลข
 
   /* ---------- จำสถานะเกมไว้ในเบราว์เซอร์ (เผลอรีเฟรชก็ไม่หาย) ---------- */
   function load() {
@@ -350,7 +350,17 @@ kbd{font:inherit;font-size:.9em;padding:0 .45em;border-radius:6px;border:1px sol
       if (Number.isFinite(s.rotation)) state.rotation = mod(s.rotation, 360);
       if (s.sort === 'num' || s.sort === 'order') state.sort = s.sort;
       state.muted = s.muted === true;
+      if (validLayout(s.layout)) state.layout = s.layout.slice();
     } catch (e) { /* ใช้ค่าเริ่มต้น */ }
+  }
+  function validLayout(a) {
+    if (!Array.isArray(a) || a.length !== MAX) return false;
+    const seen = new Set();
+    for (const n of a) {
+      if (!Number.isInteger(n) || n < 1 || n > MAX || seen.has(n)) return false;
+      seen.add(n);
+    }
+    return true;
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* เบราว์เซอร์ไม่ให้บันทึก */ }
@@ -374,10 +384,43 @@ kbd{font:inherit;font-size:.9em;padding:0 .45em;border-radius:6px;border:1px sol
     for (const k in attrs) e.setAttribute(k, attrs[k]);
     return e;
   }
+  /* ---------- จัดเลขบนวงล้อแบบคละ ----------
+     เลข 1–9 วางห่างกันเท่า ๆ กันรอบวง เลขที่เหลือสุ่มลงช่องว่าง และเลี่ยงไม่ให้เลขติดกัน (เช่น 45 กับ 46) อยู่ช่องข้างกัน
+     หมายเหตุ: ตำแหน่งบนวงล้อมีผลแค่หน้าตา ทุกเลขมีโอกาสออกเท่ากันเสมอ */
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) { const j = randInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  function makeLayout() {
+    const range = (a, b) => Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i);
+    let best = null, bestScore = Infinity;
+    for (let tries = 0; tries < 300 && bestScore > 0; tries++) {
+      const singles = shuffle(range(1, Math.min(9, MAX)));
+      const others = shuffle(range(10, MAX));
+      const slots = new Array(MAX).fill(0);
+      const step = MAX / singles.length, offset = randInt(Math.max(1, Math.floor(step)));
+      singles.forEach((n, k) => { slots[(Math.floor(k * step) + offset) % MAX] = n; });
+      let o = 0;
+      for (let i = 0; i < MAX; i++) if (!slots[i]) slots[i] = others[o++];
+      let score = 0;
+      for (let i = 0; i < MAX; i++) if (Math.abs(slots[i] - slots[(i + 1) % MAX]) === 1) score++;
+      if (score < bestScore) { best = slots; bestScore = score; }
+    }
+    return best;
+  }
+  function buildBulbs() {
+    for (let i = 0; i < 36; i++) {
+      const [x, y] = polar(487, i * 10);
+      ui.bulbs.appendChild(svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 6.5, class: 'bulb' }));
+    }
+  }
   function buildWheel() {
+    ui.wheel.textContent = '';
+    segByNum = []; numByNum = []; posOf = [];
     const fontSize = Math.min(34, (2 * Math.PI * 440 / MAX) * 0.85).toFixed(1);
     const segs = document.createDocumentFragment(), nums = document.createDocumentFragment();
     for (let i = 0; i < MAX; i++) {
+      const n = state.layout[i];
       let c = PALETTE[i % PALETTE.length];
       if (i === MAX - 1 && i % PALETTE.length === 0) c = PALETTE[2]; // กันสีซ้ำกับช่องแรก
       const [x0, y0] = polar(R, i * SEG), [x1, y1] = polar(R, (i + 1) * SEG);
@@ -390,8 +433,8 @@ kbd{font:inherit;font-size:.9em;padding:0 .45em;border-radius:6px;border:1px sol
         class: 'num', fill: c.fg, 'font-size': fontSize, 'text-anchor': 'start', 'dominant-baseline': 'central',
         transform: `rotate(${((i + 0.5) * SEG).toFixed(3)}) translate(${R - 16} 0) rotate(180)`,
       });
-      num.textContent = i + 1;
-      segEls.push(seg); numEls.push(num);
+      num.textContent = n;
+      segByNum[n] = seg; numByNum[n] = num; posOf[n] = i;
       segs.appendChild(seg); nums.appendChild(num);
     }
     ui.wheel.appendChild(segs);
@@ -401,10 +444,7 @@ kbd{font:inherit;font-size:.9em;padding:0 .45em;border-radius:6px;border:1px sol
       ui.wheel.appendChild(svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 3.2, fill: '#f5c542', opacity: 0.8 }));
     }
     ui.wheel.appendChild(nums);
-    for (let i = 0; i < 36; i++) {
-      const [x, y] = polar(487, i * 10);
-      ui.bulbs.appendChild(svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 6.5, class: 'bulb' }));
-    }
+    state.drawn.forEach(markDrawn);   // เลขที่ออกแล้วมืดลงตามตำแหน่งใหม่
   }
   const setRotation = deg => { ui.rotor.style.transform = `rotate(${deg}deg)`; };
 
@@ -422,7 +462,7 @@ kbd{font:inherit;font-size:.9em;padding:0 .45em;border-radius:6px;border:1px sol
     const target = pool[randInt(pool.length)];          // สุ่มเฉพาะเลขที่ยังไม่ออก
     const jitter = (rand01() - 0.5) * SEG * 0.6;         // ไม่ให้หยุดกลางช่องทุกครั้ง ดูเป็นธรรมชาติ
     const from = state.rotation;
-    const delta = mod(POINTER - (target - 0.5) * SEG - jitter - from, 360);
+    const delta = mod(POINTER - (posOf[target] + 0.5) * SEG - jitter - from, 360);
     const to = from + (5 + randInt(3)) * 360 + delta;     // หมุนเต็มรอบ 5–7 รอบก่อนหยุด
     const dur = Math.max(0.05, Number(CONFIG.spinSeconds) || 6) * 1000 * (0.92 + rand01() * 0.16);
     spinning = true;
@@ -453,8 +493,8 @@ kbd{font:inherit;font-size:.9em;padding:0 .45em;border-radius:6px;border:1px sol
     state.drawn.push(n);
     save();
     pending = n;
-    segEls[n - 1].classList.add('winner');
-    numEls[n - 1].classList.add('winner');
+    segByNum[n].classList.add('winner');
+    numByNum[n].classList.add('winner');
     renderPanel(true);
     sound.win();
     announce(`เลขที่ออก ${n}`);
@@ -465,8 +505,8 @@ kbd{font:inherit;font-size:.9em;padding:0 .45em;border-radius:6px;border:1px sol
     ui.pointer.animate([{ transform: 'rotate(-14deg)' }, { transform: 'rotate(0deg)' }], { duration: 130, easing: 'ease-out' });
   }
   function markDrawn(n) {
-    segEls[n - 1].classList.remove('winner'); numEls[n - 1].classList.remove('winner');
-    segEls[n - 1].classList.add('drawn'); numEls[n - 1].classList.add('drawn');
+    segByNum[n].classList.remove('winner'); numByNum[n].classList.remove('winner');
+    segByNum[n].classList.add('drawn'); numByNum[n].classList.add('drawn');
   }
 
   /* ---------- หน้าต่างประกาศเลข ---------- */
@@ -550,10 +590,10 @@ kbd{font:inherit;font-size:.9em;padding:0 .45em;border-radius:6px;border:1px sol
   }
   function doReset() {
     state.drawn = [];
+    state.layout = makeLayout();   // เกมใหม่ คละตำแหน่งเลขบนวงล้อใหม่
     pending = null;
     save();
-    segEls.forEach(s => s.classList.remove('drawn', 'winner'));
-    numEls.forEach(t => t.classList.remove('drawn', 'winner'));
+    buildWheel();
     closeConfirm();
     renderPanel(false);
     announce('เริ่มเกมใหม่แล้ว');
@@ -754,9 +794,11 @@ kbd{font:inherit;font-size:.9em;padding:0 .45em;border-radius:6px;border:1px sol
     document.title = `${CONFIG.title} · วงล้อสุ่มเลข 1–${MAX}`;
     ui.confirmMax.textContent = MAX;
     load();
+    // เกมที่เล่นค้างจากเวอร์ชันก่อนจะได้วงล้อแบบคละทันที โดยประวัติเลขที่ออกแล้วยังอยู่ครบ
+    if (!state.layout) { state.layout = makeLayout(); save(); }
+    buildBulbs();
     buildWheel();
     setRotation(state.rotation);
-    state.drawn.forEach(markDrawn);
     ui.sortBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sort === state.sort)));
     renderPanel(false);
     setMuteUI();
