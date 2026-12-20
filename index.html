@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Christmas Bingo · วงล้อสุ่มเลข 1–100</title>
+<meta name="description" content="วงล้อสุ่มเลขบิงโก 1–100 สำหรับกิจกรรมงานคริสต์มาส">
+<meta name="theme-color" content="#06231a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
+<!-- ฟอนต์ Kanit (ไทย) + Mountains of Christmas (หัวข้อ) · ถ้าไม่มีอินเทอร์เน็ตจะใช้ฟอนต์ในเครื่องแทน -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kanit@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kanit@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kanit@5/800.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/mountains-of-christmas@5/700.css">
+<style>
+:root{
+  --gold:#f5c542; --gold-2:#ffe08a; --red:#c8102e;
+  --ink:#f4fbf6; --muted:rgba(244,251,246,.7); --line:rgba(255,255,255,.14);
+  --panel-w:clamp(300px,27vw,430px);
+  --font:'Kanit','Leelawadee UI','Leelawadee','Tahoma',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{height:100%}
+body{min-height:100%;font-family:var(--font);color:var(--ink);overflow:hidden;-webkit-font-smoothing:antialiased;background:#06231a}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(1100px 650px at 28% -12%,rgba(31,122,84,.55),transparent 62%),
+    radial-gradient(900px 600px at 105% 108%,rgba(120,14,34,.45),transparent 60%),
+    linear-gradient(180deg,#0b3a2a 0%,#06231a 55%,#021009 100%);
+}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:disabled{cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--gold-2);outline-offset:3px}
+kbd{font:inherit;font-size:.9em;padding:0 .45em;border-radius:6px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08)}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+
+/* ---------- โครงหน้า ---------- */
+.app{position:relative;z-index:1;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:12px clamp(14px,2vw,32px) 16px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand-title{
+  font-family:'Mountains of Christmas',var(--font);font-weight:700;font-size:clamp(30px,3.3vw,54px);line-height:1.05;
+  background:linear-gradient(180deg,#fff6cf 0%,#f5c542 55%,#d4961a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 0 rgba(0,0,0,.35));
+}
+.brand-sub{font-size:clamp(13px,1.05vw,18px);color:var(--muted);margin-top:2px}
+.top-actions{display:flex;gap:10px}
+.icon-btn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.07);border:1px solid var(--line);transition:background .2s,transform .2s}
+.icon-btn:hover{background:rgba(255,255,255,.16);transform:translateY(-1px)}
+.icon-btn svg{width:22px;height:22px}
+
+.stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) var(--panel-w);gap:clamp(16px,2vw,36px);padding-top:6px}
+.wheel-area{min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+
+/* ---------- วงล้อ ---------- */
+.wheel-box{
+  --wheel:max(260px,min(calc(100vh - 232px),calc((100vw - var(--panel-w) - 110px) / 1.1)));
+  position:relative;flex:none;width:var(--wheel);height:var(--wheel);margin-left:calc(var(--wheel) * .095);
+}
+@supports (height:100dvh){
+  .wheel-box{--wheel:max(260px,min(calc(100dvh - 232px),calc((100vw - var(--panel-w) - 110px) / 1.1)))}
+}
+.wheel-box>*{position:absolute}
+.frame,.rotor{inset:0;width:100%;height:100%}
+.frame{border-radius:50%;box-shadow:0 22px 60px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.3)}
+.rotor{border-radius:50%}
+.rotor.spinning{will-change:transform}
+.rotor svg{display:block;width:100%;height:100%}
+.gloss{inset:3%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.2),rgba(255,255,255,0) 40%),
+             radial-gradient(circle,rgba(0,0,0,0) 64%,rgba(0,0,0,.25) 100%)}
+.seg{stroke:rgba(40,0,0,.28);stroke-width:1.1;transition:fill .5s}
+.num{font-family:var(--font);font-weight:600;pointer-events:none;transition:fill .5s}
+.seg.drawn{fill:#17221d}
+.num.drawn{fill:rgba(255,255,255,.2)}
+.seg.winner{animation:segflash .45s ease-in-out 5}
+.num.winner{animation:numflash .45s ease-in-out 5}
+@keyframes segflash{50%{fill:#fff7cf}}
+@keyframes numflash{50%{fill:#9c0a20}}
+.bulb{fill:#fff5cc;stroke:rgba(255,226,140,.45);stroke-width:6;animation:twinkle 1.2s ease-in-out infinite}
+.bulb:nth-child(even){animation-delay:-.6s}
+.frame.fast .bulb{animation-duration:.28s}
+@keyframes twinkle{0%,100%{opacity:1}50%{opacity:.3}}
+.pointer{left:-9.2%;top:46.5%;width:13%;height:7%;z-index:3;transform-origin:21% 50%;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
+.pointer svg{display:block;width:100%;height:100%;overflow:visible}
+.hub{
+  left:50%;top:50%;width:19%;height:19%;transform:translate(-50%,-50%);border-radius:50%;z-index:2;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 35% 28%,#fffef6 0%,#f6ecd0 50%,#dcb860 100%);
+  box-shadow:0 0 0 calc(var(--wheel) * .008) #b8861f,0 0 0 calc(var(--wheel) * .014) #ffe08a,0 10px 26px rgba(0,0,0,.45),inset 0 -6px 14px rgba(140,90,0,.25);
+  color:#a50f25;font-weight:800;font-size:calc(var(--wheel) * .042);line-height:1.05;transition:transform .15s,filter .2s;
+}
+.hub .star{color:#e0a400;line-height:1}
+.hub:hover:not(:disabled){transform:translate(-50%,-50%) scale(1.05)}
+.hub:active:not(:disabled){transform:translate(-50%,-50%) scale(.96)}
+.hub:disabled{filter:saturate(.6) brightness(.92)}
+.spin-btn{
+  padding:12px 44px;border-radius:999px;font-size:clamp(18px,1.5vw,25px);font-weight:600;
+  background:linear-gradient(180deg,#e8304a,#a50f25);border:2px solid #ffd76a;
+  box-shadow:0 8px 22px rgba(200,16,46,.45),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s,filter .2s;
+}
+.spin-btn:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.08)}
+.spin-btn:disabled{filter:grayscale(.55) brightness(.75)}
+.hint{font-size:13px;color:var(--muted)}
+
+/* ---------- แถบเลขที่ออกแล้ว (ขวา) ---------- */
+.panel{
+  min-height:0;display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:22px;
+  background:linear-gradient(180deg,rgba(14,58,43,.86),rgba(7,36,26,.86));border:1px solid var(--line);box-shadow:0 20px 50px rgba(0,0,0,.35);
+}
+.latest{display:flex;align-items:center;gap:18px;padding:16px 4px 2px}
+.bauble{
+  position:relative;flex:none;width:clamp(92px,8.6vw,136px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 32% 28%,#ff8d98 0%,#e3203c 30%,#9c0a20 74%,#640515 100%);
+  box-shadow:inset -8px -10px 18px rgba(0,0,0,.35),0 10px 24px rgba(0,0,0,.4);
+}
+.bauble::before{content:"";position:absolute;top:-9%;left:50%;width:28%;height:14%;transform:translateX(-50%);border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,#fff2b8,#c8921c)}
+.bauble::after{content:"";position:absolute;top:-19%;left:50%;width:14%;height:12%;transform:translateX(-50%);border:2px solid #e6c35c;border-bottom:0;border-radius:99px 99px 0 0}
+.bauble span{font-size:clamp(38px,3.7vw,60px);font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.bauble.empty span{opacity:.55}
+.bauble.bump{animation:pop .5s ease-out}
+.latest-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.latest-info small{font-size:14px;color:var(--muted)}
+.latest-info strong{font-size:clamp(20px,1.6vw,26px);font-weight:600}
+.latest-info .remain{font-size:15px;color:var(--gold-2)}
+.progress{height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.progress i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#ffe08a,#f5c542,#e0a400);transition:width .6s}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px}
+.panel-head h2{font-size:clamp(18px,1.35vw,22px);font-weight:600}
+.count{white-space:nowrap;font-weight:600;font-size:15px;color:var(--gold);padding:2px 12px;border-radius:99px;background:rgba(245,197,66,.12);border:1px solid rgba(245,197,66,.35)}
+.sort{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:rgba(0,0,0,.25)}
+.sort button{padding:6px 8px;border-radius:9px;font-size:14px;color:var(--muted);transition:background .2s,color .2s}
+.sort button[aria-pressed="true"]{background:rgba(255,255,255,.15);color:#fff}
+.chips{
+  flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:8px;align-content:start;
+  padding:4px 4px 4px 2px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent;
+}
+.chip{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:clamp(15px,1.2vw,19px);background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16)}
+.chip.newest{color:#5a1a00;background:linear-gradient(180deg,#ffe9a0,#f0b429);border-color:#fff3c4;box-shadow:0 0 0 3px rgba(245,197,66,.25),0 0 16px rgba(245,197,66,.55)}
+.chip.newest.anim{animation:pop .5s ease-out}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+.empty-note{grid-column:1/-1;text-align:center;color:var(--muted);padding:26px 6px;font-size:15px;line-height:1.7}
+.reset-btn{padding:11px;border-radius:14px;font-size:16px;font-weight:600;color:#ffd5db;border:1px solid rgba(255,120,140,.45);background:rgba(200,16,46,.14);transition:background .2s,opacity .2s}
+.reset-btn:hover:not(:disabled){background:rgba(200,16,46,.28)}
+.reset-btn:disabled{opacity:.4}
+
+/* ---------- หน้าต่างประกาศเลข / ยืนยันรีเซ็ต ---------- */
+.overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(2,14,9,.8);animation:fade .25s ease-out}
+.overlay[hidden]{display:none}
+@keyframes fade{from{opacity:0}}
+#confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.result-card{
+  position:relative;z-index:1;text-align:center;padding:clamp(22px,4vh,46px) clamp(40px,6vw,96px);border-radius:32px;cursor:pointer;
+  background:radial-gradient(circle at 50% 0%,rgba(255,224,138,.2),transparent 62%),linear-gradient(180deg,#105038,#072a1e);
+  border:2px solid rgba(255,224,138,.6);box-shadow:0 30px 80px rgba(0,0,0,.6);animation:zoomIn .45s cubic-bezier(.2,1.35,.4,1);
+}
+@keyframes zoomIn{from{transform:scale(.6);opacity:0}}
+.result-label{font-size:clamp(22px,2.4vw,38px);font-weight:600;color:var(--gold-2)}
+.result-num{
+  font-size:clamp(130px,30vh,320px);font-weight:800;line-height:1.05;
+  background:linear-gradient(180deg,#fffbe6 0%,#ffd75e 55%,#e09b12 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 6px 0 rgba(0,0,0,.3)) drop-shadow(0 0 28px rgba(255,215,94,.45));
+}
+.result-meta{font-size:clamp(16px,1.6vw,24px)}
+.result-hint{margin-top:14px;font-size:14px;color:var(--muted)}
+.dialog{position:relative;width:min(92vw,440px);padding:26px;border-radius:22px;background:linear-gradient(180deg,#123f2f,#0a2a1f);border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.6);animation:zoomIn .3s ease-out}
+.dialog h3{font-size:24px;font-weight:600;margin-bottom:8px}
+.dialog p{color:var(--muted);line-height:1.65}
+.dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.dialog-actions button{padding:10px 18px;border-radius:12px;font-size:16px;font-weight:600;background:rgba(255,255,255,.1)}
+.dialog-actions button:hover{background:rgba(255,255,255,.18)}
+.dialog-actions .danger,.dialog-actions .danger:hover{background:linear-gradient(180deg,#e8304a,#a50f25)}
+.dialog-actions .danger:hover{filter:brightness(1.1)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- จอเล็ก / มือถือ ---------- */
+@media (max-height:720px){
+  .hint{display:none}
+  .wheel-box{--wheel:max(260px,min(calc(100vh - 200px),calc((100vw - var(--panel-w) - 110px) / 1.1)))}
+}
+@media (max-width:900px){
+  body{overflow:auto}
+  .app{height:auto;min-height:100vh}
+  .stage{grid-template-columns:1fr}
+  .wheel-box{--wheel:min(80vw,60vh)}
+  .panel{min-height:auto}
+  .chips{overflow:visible}
+}
+@media (prefers-reduced-motion:reduce){
+  .bulb,.chip.newest.anim,.bauble.bump{animation:none}
+}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <h1 class="brand-title" id="title">Christmas Bingo</h1>
+      <div class="brand-sub" id="subtitle"></div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="soundBtn" type="button" aria-label="เปิด/ปิดเสียง"></button>
+      <button class="icon-btn" id="fsBtn" type="button" aria-label="เต็มจอ"></button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <section class="wheel-area" aria-label="วงล้อสุ่มเลข">
+      <div class="wheel-box">
+        <svg class="frame" id="frame" viewBox="-500 -500 1000 1000" aria-hidden="true">
+          <defs>
+            <linearGradient id="rimGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#fff1b8"/>
+              <stop offset=".35" stop-color="#e2ad35"/>
+              <stop offset=".7" stop-color="#a8741a"/>
+              <stop offset="1" stop-color="#ffe27a"/>
+            </linearGradient>
+          </defs>
+          <circle r="500" fill="url(#rimGrad)"/>
+          <circle r="474" fill="#4a0a14"/>
+          <g id="bulbs"></g>
+        </svg>
+        <div class="rotor" id="rotor"><svg id="wheel" viewBox="-500 -500 1000 1000" aria-hidden="true"></svg></div>
+        <div class="gloss" aria-hidden="true"></div>
+        <div class="pointer" id="pointer" aria-hidden="true">
+          <svg viewBox="0 0 130 70">
+            <defs>
+              <linearGradient id="ptrGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#ff5468"/>
+                <stop offset="1" stop-color="#a00c22"/>
+              </linearGradient>
+            </defs>
+            <path d="M8 10Q8 2 17 3L124 31Q130 35 124 39L17 67Q8 68 8 60Z" fill="url(#ptrGrad)" stroke="#ffe08a" stroke-width="4" stroke-linejoin="round"/>
+            <circle cx="28" cy="35" r="8" fill="#ffe08a"/>
+          </svg>
+        </div>
+        <button class="hub" id="hubBtn" type="button" aria-label="หมุนวงล้อ"><span class="star">★</span><span id="hubText">หมุน</span></button>
+      </div>
+      <button class="spin-btn" id="spinBtn" type="button">🎄 หมุนวงล้อ</button>
+      <div class="hint"><kbd>Space</kbd> หมุน · <kbd>F</kbd> เต็มจอ · <kbd>M</kbd> เปิด/ปิดเสียง</div>
+    </section>
+
+    <aside class="panel" aria-label="เลขที่ออกแล้ว">
+      <div class="latest">
+        <div class="bauble empty" id="bauble"><span id="latestNum">–</span></div>
+        <div class="latest-info">
+          <small>เลขล่าสุด</small>
+          <strong id="drawNo">ยังไม่เริ่มเกม</strong>
+          <span class="remain" id="remain"></span>
+        </div>
+      </div>
+      <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+      <div class="panel-head">
+        <h2>เลขที่ออกแล้ว</h2>
+        <span class="count" id="count"></span>
+      </div>
+      <div class="sort" role="group" aria-label="การเรียงเลข">
+        <button type="button" data-sort="order" aria-pressed="true">ตามลำดับที่ออก</button>
+        <button type="button" data-sort="num" aria-pressed="false">เรียงจากน้อยไปมาก</button>
+      </div>
+      <div class="chips" id="chips"></div>
+      <button class="reset-btn" id="resetBtn" type="button">↺ รีเซ็ต เริ่มเกมใหม่</button>
+    </aside>
+  </main>
+</div>
+
+<div class="overlay" id="resultOverlay" hidden>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+  <div class="result-card" role="dialog" aria-modal="true" aria-labelledby="resultLabel">
+    <div class="result-label" id="resultLabel">🎉 เลขที่ออก 🎉</div>
+    <div class="result-num" id="resultNum">0</div>
+    <div class="result-meta" id="resultMeta"></div>
+    <div class="result-hint">คลิก หรือกด Space เพื่อปิด แล้วหมุนเลขต่อไป</div>
+  </div>
+</div>
+
+<div class="overlay" id="confirmOverlay" hidden>
+  <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <h3 id="confirmTitle">รีเซ็ตเกม?</h3>
+    <p>เลขที่ออกไปแล้ว <b id="confirmCount">0</b> เลขจะถูกล้างทั้งหมด วงล้อจะกลับมาครบ 1–<span id="confirmMax">100</span> พร้อมเริ่มเกมใหม่</p>
+    <div class="dialog-actions">
+      <button type="button" id="cancelReset">ยกเลิก</button>
+      <button type="button" id="confirmReset" class="danger">ล้างและเริ่มใหม่</button>
+    </div>
+  </div>
+</div>
+
+<div class="sr-only" id="live" aria-live="assertive"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ===================== ตั้งค่า (แก้ตรงนี้ได้) ===================== */
+  const CONFIG = Object.assign({
+    title: 'Christmas Bingo',
+    subtitle: 'คริสตจักรความหวังราชบุรี · สุขสันต์วันคริสต์มาส 2026',
+    maxNumber: 100,   // จำนวนเลขบนวงล้อ (1 ถึงเลขนี้)
+    spinSeconds: 6,   // เวลาหมุนโดยประมาณ (วินาที)
+  }, window.BINGO_CONFIG || {});
+  /* ================================================================= */
+
+  const MAX = Math.min(200, Math.max(10, Math.floor(CONFIG.maxNumber) || 100));
+  const SEG = 360 / MAX;               // ความกว้างของแต่ละช่อง (องศา)
+  const POINTER = 180;                 // ลูกศรอยู่ฝั่งซ้ายของวงล้อ
+  const R = 470;                       // รัศมีช่องตัวเลข (หน่วยของ viewBox)
+  const KEY = 'xmas-bingo:v1:' + MAX;  // ชื่อที่ใช้จำข้อมูลในเบราว์เซอร์
+  const NS = 'http://www.w3.org/2000/svg';
+  const PALETTE = [
+    { bg: '#C8102E', fg: '#FFFFFF' },  // แดง
+    { bg: '#0F7B3F', fg: '#FFFFFF' },  // เขียวสน
+    { bg: '#F4C430', fg: '#5A1A00' },  // ทอง
+    { bg: '#FFF8EC', fg: '#B0122B' },  // ขาวหิมะ
+  ];
+  const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const mod = (a, n) => ((a % n) + n) % n;
+  const $ = id => document.getElementById(id);
+
+  const ui = {
+    title: $('title'), subtitle: $('subtitle'),
+    frame: $('frame'), bulbs: $('bulbs'), rotor: $('rotor'), wheel: $('wheel'), pointer: $('pointer'),
+    hub: $('hubBtn'), hubText: $('hubText'), spin: $('spinBtn'),
+    bauble: $('bauble'), latest: $('latestNum'), drawNo: $('drawNo'), remain: $('remain'),
+    progress: $('progressBar'), count: $('count'), chips: $('chips'), reset: $('resetBtn'),
+    sortBtns: document.querySelectorAll('[data-sort]'),
+    result: $('resultOverlay'), resultNum: $('resultNum'), resultMeta: $('resultMeta'),
+    confirm: $('confirmOverlay'), confirmCount: $('confirmCount'), confirmMax: $('confirmMax'),
+    cancelReset: $('cancelReset'), confirmReset: $('confirmReset'),
+    sound: $('soundBtn'), fs: $('fsBtn'), live: $('live'),
+  };
+
+  const state = { drawn: [], rotation: 0, sort: 'order', muted: false };
+  let spinning = false, resultOpen = false, confirmOpen = false, pending = null;
+  const segEls = [], numEls = [];
+
+  /* ---------- จำสถานะเกมไว้ในเบราว์เซอร์ (เผลอรีเฟรชก็ไม่หาย) ---------- */
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (!s) return;
+      if (Array.isArray(s.drawn)) {
+        const seen = new Set();
+        state.drawn = s.drawn.filter(n => Number.isInteger(n) && n >= 1 && n <= MAX && !seen.has(n) && seen.add(n));
+      }
+      if (Number.isFinite(s.rotation)) state.rotation = mod(s.rotation, 360);
+      if (s.sort === 'num' || s.sort === 'order') state.sort = s.sort;
+      state.muted = s.muted === true;
+    } catch (e) { /* ใช้ค่าเริ่มต้น */ }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* เบราว์เซอร์ไม่ให้บันทึก */ }
+  }
+
+  /* ---------- สุ่มแบบยุติธรรม ---------- */
+  function randInt(n) {
+    if (window.crypto && crypto.getRandomValues) {
+      const buf = new Uint32Array(1), limit = Math.floor(4294967296 / n) * n;
+      do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+      return buf[0] % n;
+    }
+    return Math.floor(Math.random() * n);
+  }
+  const rand01 = () => randInt(1000000) / 1000000;
+
+  /* ---------- วาดวงล้อ ---------- */
+  const polar = (r, deg) => { const a = deg * Math.PI / 180; return [r * Math.cos(a), r * Math.sin(a)]; };
+  function svgEl(tag, attrs) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  function buildWheel() {
+    const fontSize = Math.min(34, (2 * Math.PI * 440 / MAX) * 0.85).toFixed(1);
+    const segs = document.createDocumentFragment(), nums = document.createDocumentFragment();
+    for (let i = 0; i < MAX; i++) {
+      let c = PALETTE[i % PALETTE.length];
+      if (i === MAX - 1 && i % PALETTE.length === 0) c = PALETTE[2]; // กันสีซ้ำกับช่องแรก
+      const [x0, y0] = polar(R, i * SEG), [x1, y1] = polar(R, (i + 1) * SEG);
+      const seg = svgEl('path', {
+        d: `M0 0L${x0.toFixed(2)} ${y0.toFixed(2)}A${R} ${R} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z`,
+        fill: c.bg, class: 'seg',
+      });
+      // ตัวเลขเขียนตามแนวรัศมี อ่านจากขอบเข้าหาศูนย์กลาง → ตอนหยุดที่ลูกศร (ซ้าย) ตัวเลขจะตั้งตรงพอดี
+      const num = svgEl('text', {
+        class: 'num', fill: c.fg, 'font-size': fontSize, 'text-anchor': 'start', 'dominant-baseline': 'central',
+        transform: `rotate(${((i + 0.5) * SEG).toFixed(3)}) translate(${R - 16} 0) rotate(180)`,
+      });
+      num.textContent = i + 1;
+      segEls.push(seg); numEls.push(num);
+      segs.appendChild(seg); nums.appendChild(num);
+    }
+    ui.wheel.appendChild(segs);
+    ui.wheel.appendChild(svgEl('circle', { r: 128, fill: '#0b3a2a', stroke: '#f5c542', 'stroke-width': 5 }));
+    for (let i = 0; i < 24; i++) {
+      const [x, y] = polar(116, i * 15);
+      ui.wheel.appendChild(svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 3.2, fill: '#f5c542', opacity: 0.8 }));
+    }
+    ui.wheel.appendChild(nums);
+    for (let i = 0; i < 36; i++) {
+      const [x, y] = polar(487, i * 10);
+      ui.bulbs.appendChild(svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 6.5, class: 'bulb' }));
+    }
+  }
+  const setRotation = deg => { ui.rotor.style.transform = `rotate(${deg}deg)`; };
+
+  /* ---------- หมุน ---------- */
+  function remaining() {
+    const used = new Set(state.drawn), out = [];
+    for (let n = 1; n <= MAX; n++) if (!used.has(n)) out.push(n);
+    return out;
+  }
+  function spin() {
+    if (spinning || resultOpen || confirmOpen) return;
+    const pool = remaining();
+    if (!pool.length) return;
+    sound.unlock();
+    const target = pool[randInt(pool.length)];          // สุ่มเฉพาะเลขที่ยังไม่ออก
+    const jitter = (rand01() - 0.5) * SEG * 0.6;         // ไม่ให้หยุดกลางช่องทุกครั้ง ดูเป็นธรรมชาติ
+    const from = state.rotation;
+    const delta = mod(POINTER - (target - 0.5) * SEG - jitter - from, 360);
+    const to = from + (5 + randInt(3)) * 360 + delta;     // หมุนเต็มรอบ 5–7 รอบก่อนหยุด
+    const dur = Math.max(0.05, Number(CONFIG.spinSeconds) || 6) * 1000 * (0.92 + rand01() * 0.16);
+    spinning = true;
+    updateControls();
+    ui.rotor.classList.add('spinning');
+    ui.frame.classList.add('fast');
+    let t0 = null, lastIdx = Math.floor((from - POINTER) / SEG), lastTick = 0;
+    const step = now => {
+      if (t0 === null) t0 = now;
+      const t = Math.min(1, (now - t0) / dur);
+      const rot = from + (to - from) * (1 - Math.pow(1 - t, 4));   // ค่อย ๆ ช้าลงตอนท้าย
+      setRotation(rot);
+      const idx = Math.floor((rot - POINTER) / SEG);
+      if (idx !== lastIdx) {
+        lastIdx = idx;
+        if (now - lastTick > 45) { lastTick = now; sound.tick(); wobble(); }
+      }
+      if (t < 1) requestAnimationFrame(step);
+      else land(target, to, dur);
+    };
+    requestAnimationFrame(step);
+  }
+  function land(n, to, dur) {
+    state.rotation = mod(to, 360);
+    setRotation(state.rotation);
+    ui.rotor.classList.remove('spinning');
+    ui.frame.classList.remove('fast');
+    state.drawn.push(n);
+    save();
+    pending = n;
+    segEls[n - 1].classList.add('winner');
+    numEls[n - 1].classList.add('winner');
+    renderPanel(true);
+    sound.win();
+    announce(`เลขที่ออก ${n}`);
+    setTimeout(() => { spinning = false; showResult(n); }, Math.min(750, dur * 0.12));
+  }
+  function wobble() {
+    if (reduceMotion || !ui.pointer.animate) return;
+    ui.pointer.animate([{ transform: 'rotate(-14deg)' }, { transform: 'rotate(0deg)' }], { duration: 130, easing: 'ease-out' });
+  }
+  function markDrawn(n) {
+    segEls[n - 1].classList.remove('winner'); numEls[n - 1].classList.remove('winner');
+    segEls[n - 1].classList.add('drawn'); numEls[n - 1].classList.add('drawn');
+  }
+
+  /* ---------- หน้าต่างประกาศเลข ---------- */
+  function showResult(n) {
+    resultOpen = true;
+    ui.resultNum.textContent = n;
+    ui.resultMeta.textContent = `ครั้งที่ ${state.drawn.length} · เหลืออีก ${MAX - state.drawn.length} เลข`;
+    ui.result.hidden = false;
+    confetti.burst();
+    updateControls();
+  }
+  function closeResult() {
+    if (!resultOpen) return;
+    resultOpen = false;
+    ui.result.hidden = true;
+    confetti.stop();
+    if (pending !== null) { markDrawn(pending); pending = null; }   // ช่องที่ออกแล้วจะมืดลง
+    updateControls();
+  }
+
+  /* ---------- แถบด้านขวา ---------- */
+  function renderPanel(fresh) {
+    const d = state.drawn, last = d.length ? d[d.length - 1] : null;
+    ui.latest.textContent = last === null ? '–' : last;
+    ui.bauble.classList.toggle('empty', last === null);
+    if (fresh) { ui.bauble.classList.remove('bump'); void ui.bauble.offsetWidth; ui.bauble.classList.add('bump'); }
+    ui.drawNo.textContent = last === null ? 'ยังไม่เริ่มเกม' : `ครั้งที่ ${d.length}`;
+    ui.remain.textContent = `เหลืออีก ${MAX - d.length} เลข`;
+    ui.count.textContent = `${d.length} / ${MAX}`;
+    ui.progress.style.width = (d.length / MAX * 100) + '%';
+    ui.chips.textContent = '';
+    if (!d.length) {
+      const p = document.createElement('div');
+      p.className = 'empty-note';
+      p.innerHTML = 'ยังไม่มีเลขที่ออก<br>กดปุ่ม <b>หมุนวงล้อ</b> หรือกด <kbd>Space</kbd><br>เพื่อเริ่มเกม 🎄';
+      ui.chips.appendChild(p);
+      return;
+    }
+    const order = new Map(d.map((n, i) => [n, i + 1]));
+    const list = state.sort === 'num' ? [...d].sort((a, b) => a - b) : [...d].reverse();
+    const frag = document.createDocumentFragment();
+    for (const n of list) {
+      const c = document.createElement('div');
+      c.className = 'chip' + (n === last ? ' newest' + (fresh ? ' anim' : '') : '');
+      c.textContent = n;
+      c.title = `ออกเป็นครั้งที่ ${order.get(n)}`;
+      frag.appendChild(c);
+    }
+    ui.chips.appendChild(frag);
+    if (state.sort === 'order') ui.chips.scrollTop = 0;
+  }
+  function setSort(s) {
+    state.sort = s;
+    save();
+    ui.sortBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sort === s)));
+    renderPanel(false);
+  }
+  function updateControls() {
+    const done = state.drawn.length >= MAX;
+    const busy = spinning || resultOpen || confirmOpen;
+    ui.spin.disabled = ui.hub.disabled = busy || done;
+    ui.reset.disabled = spinning || resultOpen || state.drawn.length === 0;
+    ui.spin.textContent = done ? '🎉 ออกครบทุกเลขแล้ว' : spinning ? 'กำลังหมุน…' : '🎄 หมุนวงล้อ';
+    ui.hubText.textContent = done ? 'ครบ' : 'หมุน';
+  }
+
+  /* ---------- รีเซ็ต ---------- */
+  function openConfirm() {
+    if (spinning || resultOpen || !state.drawn.length) return;
+    confirmOpen = true;
+    ui.confirmCount.textContent = state.drawn.length;
+    ui.confirm.hidden = false;
+    updateControls();
+    ui.cancelReset.focus();
+  }
+  function closeConfirm() {
+    confirmOpen = false;
+    ui.confirm.hidden = true;
+    updateControls();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
+  function doReset() {
+    state.drawn = [];
+    pending = null;
+    save();
+    segEls.forEach(s => s.classList.remove('drawn', 'winner'));
+    numEls.forEach(t => t.classList.remove('drawn', 'winner'));
+    closeConfirm();
+    renderPanel(false);
+    announce('เริ่มเกมใหม่แล้ว');
+  }
+
+  /* ---------- เสียง (สร้างในเบราว์เซอร์ ไม่ต้องมีไฟล์เสียง) ---------- */
+  const sound = (() => {
+    let ctx = null;
+    function unlock() {
+      if (state.muted) return;
+      try {
+        if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ctx = new AC(); }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+      } catch (e) { /* ไม่มีเสียงก็เล่นได้ */ }
+    }
+    function tone(freq, at, len, type, vol) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, at);
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(vol, at + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(at); o.stop(at + len + 0.05);
+    }
+    const ready = () => !state.muted && ctx && ctx.state === 'running';
+    return {
+      unlock,
+      tick() { if (ready()) tone(1900, ctx.currentTime, 0.03, 'square', 0.035); },
+      win() {
+        if (!ready()) return;
+        const t = ctx.currentTime + 0.03;
+        [1046.5, 1318.5, 1568, 2093].forEach((f, i) => {
+          tone(f, t + i * 0.1, 1.0, 'sine', 0.18);
+          tone(f * 2.76, t + i * 0.1, 0.35, 'sine', 0.04);
+        });
+      },
+    };
+  })();
+
+  const ICONS = {
+    on: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    off: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    fsOn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    fsOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  };
+  function setMuteUI() {
+    ui.sound.innerHTML = state.muted ? ICONS.off : ICONS.on;
+    ui.sound.setAttribute('aria-pressed', String(!state.muted));
+    ui.sound.title = state.muted ? 'เปิดเสียง (M)' : 'ปิดเสียง (M)';
+  }
+  function toggleMute() {
+    state.muted = !state.muted;
+    save();
+    setMuteUI();
+    if (!state.muted) sound.unlock();
+  }
+  function setFsUI() {
+    const on = !!document.fullscreenElement;
+    ui.fs.innerHTML = on ? ICONS.fsOff : ICONS.fsOn;
+    ui.fs.title = on ? 'ออกจากเต็มจอ (F)' : 'เต็มจอ (F)';
+  }
+  function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) { const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); }
+      else if (document.documentElement.requestFullscreen) { const p = document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); }
+    } catch (e) { /* บางที่ไม่อนุญาตเต็มจอ */ }
+  }
+  function announce(text) {
+    ui.live.textContent = '';
+    setTimeout(() => { ui.live.textContent = text; }, 40);
+  }
+
+  /* ---------- หิมะตก ---------- */
+  const snow = (() => {
+    const cv = $('snow'), c = cv.getContext('2d');
+    let W = 0, H = 0, flakes = [], raf = 0, last = 0;
+    const make = top => ({ x: Math.random() * W, y: top ? -8 : Math.random() * H, r: 0.8 + Math.random() * 2.6, v: 0.25 + Math.random() * 0.8, p: Math.random() * 6.28, o: 0.3 + Math.random() * 0.55 });
+    function resize() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = innerWidth; H = innerHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const want = Math.round(Math.min(150, W * H / 15000));
+      while (flakes.length < want) flakes.push(make(false));
+      flakes.length = want;
+    }
+    function frame(now) {
+      const k = last ? Math.min(3, (now - last) / 16.7) : 1;
+      last = now;
+      c.clearRect(0, 0, W, H);
+      c.fillStyle = '#ffffff';
+      for (const f of flakes) {
+        f.y += f.v * (0.6 + f.r * 0.3) * k;
+        f.p += 0.012 * k;
+        f.x += Math.sin(f.p) * 0.35 * k;
+        if (f.y > H + 8) Object.assign(f, make(true));
+        if (f.x > W + 8) f.x = -8; else if (f.x < -8) f.x = W + 8;
+        c.globalAlpha = f.o;
+        c.beginPath(); c.arc(f.x, f.y, f.r, 0, 6.2832); c.fill();
+      }
+      c.globalAlpha = 1;
+      raf = requestAnimationFrame(frame);
+    }
+    function start() {
+      if (reduceMotion) return;
+      resize();
+      addEventListener('resize', resize);
+      document.addEventListener('visibilitychange', () => {
+        cancelAnimationFrame(raf);
+        if (!document.hidden) { last = 0; raf = requestAnimationFrame(frame); }
+      });
+      raf = requestAnimationFrame(frame);
+    }
+    return { start };
+  })();
+
+  /* ---------- พลุกระดาษตอนประกาศเลข ---------- */
+  const confetti = (() => {
+    const cv = $('confetti'), c = cv.getContext('2d');
+    const colors = ['#ffd75e', '#ffffff', '#e3203c', '#1fae63', '#ffe9a8'];
+    let parts = [], raf = 0, end = 0, last = 0, W = 0, H = 0;
+    function burst() {
+      if (reduceMotion) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = innerWidth; H = innerHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const cx = W / 2, cy = H * 0.45;
+      parts = Array.from({ length: 180 }, () => {
+        const a = Math.random() * Math.PI * 2, s = 3 + Math.random() * 10;
+        return {
+          x: cx, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 5,
+          w: 6 + Math.random() * 8, h: 4 + Math.random() * 6, a: Math.random() * 6.28, va: (Math.random() - 0.5) * 0.35,
+          col: colors[(Math.random() * colors.length) | 0], round: Math.random() < 0.3,
+        };
+      });
+      end = performance.now() + 3600;
+      last = 0;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(frame);
+    }
+    function frame(now) {
+      const k = last ? Math.min(3, (now - last) / 16.7) : 1;
+      last = now;
+      c.clearRect(0, 0, W, H);
+      const drag = Math.pow(0.985, k);
+      for (const p of parts) {
+        p.vx *= drag;
+        p.vy = p.vy * drag + 0.24 * k;
+        p.x += p.vx * k; p.y += p.vy * k; p.a += p.va * k;
+        c.save(); c.translate(p.x, p.y); c.rotate(p.a); c.fillStyle = p.col;
+        if (p.round) { c.beginPath(); c.arc(0, 0, p.h / 2, 0, 6.2832); c.fill(); }
+        else c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        c.restore();
+      }
+      if (now < end) raf = requestAnimationFrame(frame);
+      else c.clearRect(0, 0, W, H);
+    }
+    function stop() { cancelAnimationFrame(raf); c.clearRect(0, 0, W, H); }
+    return { burst, stop };
+  })();
+
+  /* ---------- ปุ่มและคีย์บอร์ด ---------- */
+  const onClick = (btn, fn) => btn.addEventListener('click', e => { e.currentTarget.blur(); fn(); });
+  onClick(ui.spin, spin);
+  onClick(ui.hub, spin);
+  onClick(ui.reset, openConfirm);
+  onClick(ui.sound, toggleMute);
+  onClick(ui.fs, toggleFullscreen);
+  ui.sortBtns.forEach(b => onClick(b, () => setSort(b.dataset.sort)));
+  ui.result.addEventListener('click', closeResult);
+  ui.cancelReset.addEventListener('click', closeConfirm);
+  ui.confirmReset.addEventListener('click', doReset);
+  ui.confirm.addEventListener('click', e => { if (e.target === ui.confirm) closeConfirm(); });
+  document.addEventListener('fullscreenchange', setFsUI);
+  document.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+    const k = e.key;
+    // Space / Enter / ลูกศรขวา / PageDown (ปุ่มถัดไปของรีโมตพรีเซนต์) = หมุน หรือปิดหน้าต่างเลข
+    const go = k === ' ' || k === 'Enter' || k === 'PageDown' || k === 'ArrowRight';
+    if (confirmOpen) { if (k === 'Escape') { e.preventDefault(); closeConfirm(); } return; }
+    if (resultOpen) { if (go || k === 'Escape') { e.preventDefault(); closeResult(); } return; }
+    if (go) {
+      if ((k === ' ' || k === 'Enter') && e.target.closest && e.target.closest('button')) return;
+      e.preventDefault();
+      spin();
+      return;
+    }
+    if (k === 'f' || k === 'F') toggleFullscreen();
+    else if (k === 'm' || k === 'M') toggleMute();
+  });
+
+  /* ---------- เริ่มต้น ---------- */
+  function init() {
+    ui.title.textContent = CONFIG.title;
+    ui.subtitle.textContent = CONFIG.subtitle;
+    document.title = `${CONFIG.title} · วงล้อสุ่มเลข 1–${MAX}`;
+    ui.confirmMax.textContent = MAX;
+    load();
+    buildWheel();
+    setRotation(state.rotation);
+    state.drawn.forEach(markDrawn);
+    ui.sortBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sort === state.sort)));
+    renderPanel(false);
+    setMuteUI();
+    setFsUI();
+    updateControls();
+    snow.start();
+  }
+  init();
+})();
+</script>
+</body>
+</html>
